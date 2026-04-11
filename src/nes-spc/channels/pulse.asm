@@ -4,25 +4,25 @@ SpcRegisterSelector = $89
 
 ;  Sample data (TODO: rename / inline and add descriptions)
 
-; 1 sample
+; 1 sample - SRCN 0
 pulse0: incsrc "../samples/pl1a-0.asm"  ;  f = 2kHz
 pulse1: incsrc "../samples/pl1a-1.asm"  ;  f = 2kHz
 pulse2: incsrc "../samples/pl1a-2.asm"  ;  f = 2kHz
 pulse3: incsrc "../samples/pl1a-3.asm"  ;  f = 2kHz
 
-; 2 samples
+; 2 samples - SRCN 1
 pulse0d: incsrc "../samples/pl1-0.asm"  ;  f = 1kHz
 pulse1d: incsrc "../samples/pl1-1.asm"  ;  f = 1kHz
 pulse2d: incsrc "../samples/pl1-2.asm"  ;  f = 1kHz
 pulse3d: incsrc "../samples/pl1-3.asm"  ;  f = 1kHz
 
-; 4 samples
+; 4 samples - SRCN 2
 pulse0c: incsrc "../samples/pl2-0.asm"  ;  f = 500Hz
 pulse1c: incsrc "../samples/pl2-1.asm"  ;  f = 500Hz
 pulse2c: incsrc "../samples/pl2-2.asm"  ;  f = 500Hz
 pulse3c: incsrc "../samples/pl2-3.asm"  ;  f = 500Hz
 
-; 8 samples
+; 8 samples - SRCN 3
 pulse0b: incsrc "../samples/pl3-0.asm"  ;  f = 250Hz
 pulse1b: incsrc "../samples/pl3-1.asm"  ;  f = 250Hz
 pulse2b: incsrc "../samples/pl3-2.asm"  ;  f = 250Hz
@@ -394,9 +394,33 @@ ret
 +
 ret
 
+
+._CalcSRCN:
+    ;  Case statement for PeriodHi:PeriodLo
+    ;   when <= 0x6e then 2kHz sample (SRCN 0)
+    ;   when > 0x6e then 250Hz sample (SRCN 3)
+    mov   a, PeriodHi
+    bne   ..250HzRange       ; if high != 0 → $0100–$07FF → Range 3
+
+    mov   a, PeriodLo
+    cmp   a, #$6f
+    !blt   ..2kHzRange
+
+..250HzRange:
+    mov a, #$03
+    bra ..done
+
+..2kHzRange:
+    mov a, #$00
+..done
+    mov sq0Srcn+x, a             ; store result
+ret
+
+
+
 ;  Returns frequency-appropriate SRCN in [A]
 ;  Modifies PitchHi and PitchLo to account for the sample chosen
-._CalcSRCN:
+._CalcSRCN_dep:
     mov     a, #$00              ; SRCN = 0
 
     cmp     PitchHi, #$20
