@@ -109,7 +109,7 @@ WriteAPUSq0Ctrl0_I_Y:
     tya     ;  [Y] has the apu reg.
     jsr EnqueueApuWrite
     ; sta.w APUBase, y
-    php    
+    plp    
     rts
 
 WriteAPUSq0Ctrl0_Y:
@@ -661,45 +661,3 @@ WriteAPUDMCLength:
     ; sta DmcLength_4013
     plp
     rts
-
-;[deprecated]
-; WriteAPUDMCPlay:
-;     ; sta ApuStatus_4015
-;     ; and #%00010000
-;     ; sta APUExtraControl
-; rts
-
-
-; Sound__EmulateLengthCounter_length_d3_mixed:
-; fillbyte $06 : fill 8
-; fillbyte $80 : fill 8
-; fillbyte $0B : fill 8
-; fillbyte $02 : fill 8
-; fillbyte $15 : fill 8
-; fillbyte $03 : fill 8
-; fillbyte $29 : fill 8
-; fillbyte $04 : fill 8
-; fillbyte $51 : fill 8
-; fillbyte $05 : fill 8
-; fillbyte $1F : fill 8
-; fillbyte $06 : fill 8
-; fillbyte $08 : fill 8
-; fillbyte $07 : fill 8
-; fillbyte $0F : fill 8
-; fillbyte $08 : fill 8
-; fillbyte $07 : fill 8
-; fillbyte $09 : fill 8
-; fillbyte $0D : fill 8
-; fillbyte $0A : fill 8
-; fillbyte $19 : fill 8
-; fillbyte $0B : fill 8
-; fillbyte $31 : fill 8
-; fillbyte $0C : fill 8
-; fillbyte $61 : fill 8
-; fillbyte $0D : fill 8
-; fillbyte $25 : fill 8
-; fillbyte $0E : fill 8
-; fillbyte $09 : fill 8
-; fillbyte $0F : fill 8
-; fillbyte $11 : fill 8
-; fillbyte $10 : fill 8
