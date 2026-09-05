@@ -12,6 +12,8 @@ SaveItems:
 
     jsl nes_ClearAnimatedItems     ; Avoid interference with ppu writes by disabling any active animations
 
+    jsl M1MapClearHud              ; Clear the minimap HUD
+
     plp
 
     ; Original hooked code

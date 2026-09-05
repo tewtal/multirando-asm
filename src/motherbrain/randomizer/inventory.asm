@@ -492,6 +492,9 @@ WriteItemToInventory:
 +   cmp #$0040
     bne +
         jmp .m1Ammo
++   cmp #$0041
+    bne +
+        jmp .m1EnergyTank
 +   jmp .end
 
 .normalItem
@@ -749,6 +752,18 @@ WriteItemToInventory:
     clc
     adc.w ItemData+6, x                 ; Add the ammo value
     sta.w !SRAM_ITEM_BUFFER+$1, y       ; Write the ammo to the SRAM buffer
+    %a16()
+    jmp .end
+
+.m1EnergyTank
+    %a8()
+    lda.w !SRAM_ITEM_BUFFER, y          ; Get the current tank count ($6877)
+    cmp #$06                            ; Vanilla cap: 7+ tanks overflow the HUD row and
+    bcs ..preventOverflow               ; make the BCD low-health beep test misfire.
+    clc
+    adc.w ItemData+6, x                 ; Add the tank
+    sta.w !SRAM_ITEM_BUFFER, y          ; Write the tank count to the SRAM buffer
+..preventOverflow
     %a16()
     jmp .end
 
@@ -1074,7 +1089,7 @@ ItemData:
     dw $0001, $0118, $0004, $0001        ; 6B - Reserved - Goal Item (Multi/Power Star)    (Goal hunt)
     dw $0003, $0002, $0003, $0040        ; 6C - Wave Beam              (M1)
     dw $0003, $0002, $0003, $0080        ; 6D - Ice Beam               (M1)
-    dw $0003, $0001, $0001, $0001        ; 6E - Energy Tank            (M1)
+    dw $0003, $0001, $0041, $0001        ; 6E - Energy Tank            (M1)
     dw $0003, $0003, $0040, $0005        ; 6F - Missiles               (M1)
 
     dw $0000, $0070, $0002, $0001        ; 70 - Crateria L1 Key        (SM)

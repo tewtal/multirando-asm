@@ -285,6 +285,15 @@ PickupItem_extended:
 
     phx : phy
     jsl mb_WriteItemToInventory
+
+    php
+    rep #$30
+    txa                            ; WriteItemToInventory returns Game Id in X
+    cmp.w #$0003                   ; M1's own buffer only syncs at save/load,
+    beq +                          ; flushing it here would roll back live state
+    jsl mb_RestoreItemBuffer
++   plp
+
     ply : plx
 
     ; Flag this item as picked up

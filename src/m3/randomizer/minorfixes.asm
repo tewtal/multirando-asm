@@ -34,6 +34,96 @@ NewShaftDoorASM:
 	rts
 
 
+; ============================================================================
+; Main Street <-> Mt. Everest morph tunnel fixes
+
+org $8FCFEE                     ; Main Street default state setup ASM
+    dw MainStreetSetupASM
+
+org $8FD0DE                     ; Mt. Everest default state setup ASM
+    dw MtEverestSetupASM
+
+org $8ff400                     
+MainStreetSetupASM:
+    jsr $C8D1                   ; Original setup ASM first
+    ldx.w #MainStreetTubeEdits
+    bra ApplyLevelDataEdits
+
+MtEverestSetupASM:
+    jsr $C8D1                   ; Original setup ASM first
+    ldx.w #MtEverestTubeEdits
+
+ApplyLevelDataEdits:
+    php
+    rep #$30
+    lda.l config_sm_map_randomization
+    beq .skip
+    phb
+    pea $7F7F
+    plb : plb
+.loop
+    lda.l $8F0000, x            ; Level data RAM address within bank $7F
+    beq .done
+    tay
+    lda.l $8F0002, x            ; Block word to write
+    sta.w $0000, y
+    inx #4
+    bra .loop
+.done
+    plb
+.skip
+    plp
+    rts
+
+; Main Street: pocket at (45-46, 38-41), 4-tall door column at x=47,
+; decorative solid edging and floor, matching Map Rando's tiles.
+MainStreetTubeEdits:
+    dw $0E3A, $8D26             ; (44,37) solid corner above the pocket
+    dw $0E3C, $892D             ; (45,37) solid ceiling
+    dw $0E3E, $892D             ; (46,37) solid ceiling
+    dw $0E40, $892D             ; (47,37) solid ceiling
+    dw $0E9A, $8522             ; (44,38) solid left wall
+    dw $0E9C, $00FF             ; (45,38) air
+    dw $0E9E, $00FF             ; (46,38) air
+    dw $0EA0, $90FF             ; (47,38) door
+    dw $0EFA, $8522             ; (44,39) solid left wall
+    dw $0EFC, $00FF             ; (45,39) air
+    dw $0EFE, $00FF             ; (46,39) air
+    dw $0F00, $90FF             ; (47,39) door
+    dw $0F5A, $8D23             ; (44,40) solid tunnel ceiling end
+    dw $0F5C, $00FF             ; (45,40) air
+    dw $0F5E, $00FF             ; (46,40) air
+    dw $0F60, $90FF             ; (47,40) door
+    dw $0FBE, $00FF             ; (46,41) air (tunnel exit)
+    dw $0FC0, $90FF             ; (47,41) door
+    dw $101C, $812D             ; (45,42) solid floor
+    dw $101E, $812D             ; (46,42) solid floor
+    dw $1020, $812D             ; (47,42) solid floor
+    dw $3750, $0400             ; BTS (46,38)=00, (47,38)=04: door index 4
+    dw $3780, $0400             ; BTS (46,39)=00, (47,39)=04: door index 4
+    dw $37B0, $0400             ; BTS (46,40)=00, (47,40)=04: door index 4
+    dw $0000
+
+; Mt. Everest: grow the door column at x=16 to 4 blocks tall and open the
+; approach at x=17-18 so the taller door face is reachable.
+MtEverestTubeEdits:
+    dw $1CA2, $911D             ; (16,38) door
+    dw $1CA4, $011D             ; (17,38) air
+    dw $1CA6, $011D             ; (18,38) air
+    dw $1D62, $911D             ; (16,39) door
+    dw $1D64, $011D             ; (17,39) air
+    dw $1D66, $011D             ; (18,39) air
+    dw $1E22, $911D             ; (16,40) door
+    dw $1E24, $011D             ; (17,40) air
+    dw $1E26, $011D             ; (18,40) air
+    dw $3E52, $0004             ; BTS (16,38)=04: door index 4, (17,38)=00
+    dw $3EB2, $0004             ; BTS (16,39)=04: door index 4, (17,39)=00
+    dw $3F12, $0004             ; BTS (16,40)=04: door index 4, (17,40)=00
+    dw $0000
+warnpc $8ff5ff
+; ============================================================================
+
+
 ; During horizontal door transitions, the "ready for NMI" flag is set by IRQ at the bottom of the door as an optimisation,
 ; but the PLM drawing routine hasn't necessarily finished processing yet.
 ; The Kraid quick kill vomit happens because NMI actually interrupts the PLM drawing routine for the PLM that clears the spike floor,

@@ -35,6 +35,10 @@ org $939D79 : lda [$00], y              ; Rinka
 %hook($EEF4, "jsr LoadDoor_long")       ; Door
 ; ============================================================================
 
+; Free Kraid/Ridley's hard-coded enemy slot 0 if a leftover "protected" enemy
+; occupies it, so the boss can't silently fail to spawn (see M1BossSlotGuard).
+%hook($EB11, "jsr M1BossSlotGuard")
+
 
 ; ============================================================================
 ; Route item/door collected-state tracking through the bit planes (see newitems.asm)

@@ -6,6 +6,12 @@ CheckEndingSequence:
     jsl mb_check_and_set_ending
     bne .all_done
 
+    ; Save progress before restarting M1 from the ending sequence.
+    lda #$0003
+    jsl mb_RestoreItemBuffers
+    lda #$0003
+    jsl mb_CopyItemBuffer
+
     sep #$30
 
     lda #$0a
