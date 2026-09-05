@@ -194,6 +194,28 @@ GetEnemyType_long:
     sta $6B02,x                     ;Store index byte.
     rts
 
+; Kraid and Ridley are pinned to enemy slot 0 by their room records.
+; Free the slot if it's occupied to ensure the boss can be loaded correctly.
+M1BossSlotGuard:
+    iny                             ;
+    lda ($00),y                     ;Get enemy type from room record.
+    dey                             ;
+    and #$40                        ;Bit 6 set = Kraid or Ridley.
+    beq .vanilla                    ;
+    phx                             ;
+    lda $74                         ;Use InArea to find status of Kraid/Ridley statue.
+    and #$06                        ;
+    lsr                             ;
+    tax                             ;
+    lda $687A,x                     ;Nonzero = boss already dead; leave the slot alone.
+    plx                             ;
+    bne .vanilla                    ;
+    lda #$00                        ;
+    sta $6AF4,x                     ;Free the boss's hard-coded slot...
+    sta $0405,x                     ;...and drop the inherited protected/axis flags.
+.vanilla
+    jmp $EB7A                       ;($EB7A)Vanilla IsSlotTaken, unchanged contract.
+
 LoadDoor_long:
     iny
     lda [$00],y                     ;Get door type.

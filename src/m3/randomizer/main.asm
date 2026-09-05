@@ -14,7 +14,7 @@ incsrc "fast_doors.asm"
 incsrc "fast_pause_menu.asm"
 incsrc "fast_saves.asm"
 incsrc "reserve_hud.asm"
-;incsrc "scrolling_sky.asm"
+incsrc "scrolling_sky.asm"
 
 incsrc "map_overhaul/BasicGraphicPatch.asm"
 incsrc "map_overhaul/MapOverhaul.asm"

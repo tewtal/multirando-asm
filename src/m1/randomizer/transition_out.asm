@@ -57,14 +57,16 @@ SamusEnterDoor_extended:
 
     phx
     rep #$30
+    jsr m1_transition_out_door_room
+    pha                             ; The cell holding the door Samus entered.
     ldx #$0000
 .loop
     lda.l transition_table, x
     cmp.w #$0000
     beq .end
 
-    jsr m1_transition_out_room_matches
-    bcc .next
+    cmp $01,s                       ; Table cell must match the door's cell exactly.
+    bne .next
 
     lda.l transition_table+$2, x
     jsr m1_transition_out_door_matches
@@ -84,6 +86,7 @@ SamusEnterDoor_extended:
     bra .loop
 
 .end
+    pla
     sep #$30
     plx
 
@@ -92,64 +95,48 @@ SamusEnterDoor_extended:
     dw $8B79                        ; Vanilla door object update/display.
     jmp m1_transition_out_return_to_update_world
 
-m1_transition_out_room_matches:
+; Compute the map cell holding the door Samus just entered
+m1_transition_out_door_room:
+    sep #$30
+    ldx.b m1_MapPosX
+    ldy.b m1_MapPosY
+    lda.b $57                       ; DoorScrollStatus: 1/2 horizontal, 3/4 vertical.
+    cmp.b #$03
+    bcs .vertical
+
+    lda.b m1_ScrollX
+    beq .combine                    ; Aligned: MapPosX is the on-screen room.
+    lda.b m1_ScrollDir
+    cmp.b #$03                      ; Scrolling right: MapPosX names the right room.
+    bne +
+    dex
++   lda.b $56                       ; DoorStatus low bits = door side.
+    and.b #$7F
+    cmp.b #$02                      ; Left-hand door: Samus is right of the seam.
+    bne .combine
+    inx
+    bra .combine
+
+.vertical
+    lda.b m1_ScrollY
+    beq .combine                    ; Centered: MapPosY is the on-screen room.
+    lda.b m1_ScrollDir
+    cmp.b #$01                      ; Scrolling down: MapPosY names the lower room.
+    bne +
+    dey
++   lda.b $56                       ; DoorStatus 3 = centering downward:
+    and.b #$7F                      ; Samus is below the seam.
+    cmp.b #$03
+    bne .combine
+    iny
+
+.combine
+    rep #$30
+    txa
+    xba                             ; A = MapPosX << 8
     sta.w m1_TableBankTemp
-    lda.w $004F                     ; Current room as XXYY.
-    cmp.w m1_TableBankTemp
-    beq .match
-
-    jsr m1_transition_out_centered_room
-    cmp.w m1_TableBankTemp
-    beq .match
-
-    clc
-    rts
-
-.match
-    sec
-    rts
-
-m1_transition_out_centered_room:
-    lda.w $0056                     ; DoorStatus low bits select the centering scroll.
-    and.w #$007F
-    cmp.w #$0003
-    beq .scroll_down
-    cmp.w #$0004
-    beq .scroll_up
-
-.current
-    lda.w $004F
-    rts
-
-.scroll_down
-    lda.w $0049                     ; Duplicate only ScrollDown's MapPosY effect.
-    and.w #$00FF
-    beq .increment_y
-    cmp.w #$0001
-    bne .current
-    lda.w $00FC
-    and.w #$00FF
-    bne .current
-
-.increment_y
-    lda.w $004F
-    inc
-    rts
-
-.scroll_up
-    lda.w $0049                     ; Duplicate only ScrollUp's MapPosY effect.
-    and.w #$00FF
-    cmp.w #$0001
-    beq .decrement_y
-    cmp.w #$0000
-    bne .current
-    lda.w $00FC
-    and.w #$00FF
-    bne .current
-
-.decrement_y
-    lda.w $004F
-    dec
+    tya
+    ora.w m1_TableBankTemp          ; A = XXYY, same layout as the table key.
     rts
 
 m1_transition_out_door_matches:
