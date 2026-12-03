@@ -460,6 +460,8 @@ JSL AllowStartFromSingleEntranceCave
 org $828496 ; <- 15496 - Bank02.asm : 959  (LDA $7EF3C8 : PHA)
 JML AllowStartFromExit
 AllowStartFromExitReturn:
+org $82849E
+JSL SelectSpawnPointOverride
 ;--------------------------------------------------------------------------------
 org $9BC2A7 ; <- DC2A7 - Bank1B.asm : 1143 (Overworld_CreatePyramidHole:)
 JSL Overworld_CreatePyramidHoleModified : RTL
@@ -480,7 +482,27 @@ org $9AF5C1 ; <- sprite_waterfall.asm : 40 (LDA $8A : CMP.b #$43)
 JSL GanonTowerInvertedCheck
 ;--------------------------------------------------------------------------------
 org $82EC8D ; <- bank02.asm : 11981 (LDA.w #$020F : LDX $8A : CPX.w #$0033 : BNE .noRock)
-JSL HardcodedRocks : NOP #19 ;23 bytes removed with the JSL
+JSL HardcodedRocks : JMP.w $02ECA4 ;23 bytes removed with the JSL
+;--------------------------------------------------------------------------------
+org $0280A2 : JSL CheckInvertedWorldSram
+org $0283DC : JSL CheckInvertedWorld
+org $02B349 : JSL CheckInvertedWorld
+
+org $05AF75 : JSL CheckInvertedWorldSram
+
+org $07A3F0 : JSL CheckInvertedWorld
+org $07A93F : JSL CheckInvertedWorld
+org $07A967 : JSL CheckInvertedWorldWithStore : BRA ++ : ++
+
+org $08D408 : JSL CheckInvertedWorld
+
+org $0ABFB6 : JSL CheckInvertedWorldInCarry : NOP
+
+;---------------------------------------------------------------------------------
+org $06B2AA : JSL FroggyMessage
+
+;--------------------------------------------------------------------------------
+;--------------------------------------------------------------------------------
 ;--------------------------------------------------------------------------------
 org $84E7AE ; <- bank0E.asm : 4230 (LDA $7EF287 : AND.w #$0020)
 JSL TurtleRockPegSolved
@@ -667,17 +689,6 @@ NOP #3
 ;--------------------------------------------------------------------------------
 org $8CCC89 ; <- 0x64C89 Bank0C.asm : 1598 (JSL EnableForceBlank)
 JSL OnInitFileSelect
-
-;================================================================================
-; Hyrule Castle Rain Sequence Guards (allowing Gloves in Link's house)
-;--------------------------------------------------------------------------------
-org $89C8B7 ; <- 4C8B7
-dw CastleRainSpriteData
-
-org $89F7BD ; <- 4F7BD
-CastleRainSpriteData:
-db $06, $1F, $40, $12, $01, $3F, $14, $01, $3F, $13, $1F, $42, $1A, $1F, $4B, $1A, $20, $4B, $25, $2D, $3F, $29, $20, $3F, $2A, $3C, $3F, $FF
-;--------------------------------------------------------------------------------
 
 ;================================================================================
 ; Sprite_DrawMultiple
@@ -1850,6 +1861,9 @@ JSL PostItemAnimation : NOP #2
 org $9EE90A ; <- F690A
 JSL ItemCheck_OldMan : NOP #2
 ;--------------------------------------------------------------------------------
+org $8280E5 ; check for old man to allow save and quit selection
+JML TestOldManSQ
+;---------------------------------------------------------------------------------
 org $8280F2 ; <- 100F2
 JSL ItemCheck_OldMan : NOP #2
 ;--------------------------------------------------------------------------------
@@ -2208,6 +2222,12 @@ JSL ArrowGame : BRA ++ : NOP #12 : ++
 
 org $87A06C ; <- Bank07.asm:5215 (LDA $7EF377 : BEQ BRANCH_EPSILON)
 JSL DecrementArrows : SKIP 2 : NOP : LDA CurrentArrows
+
+org $1DCB4E : JSL StealArrowCheck
+org $1E8D96 : JSL StealArrowCheck
+
+
+
 ;================================================================================
 
 ;================================================================================
@@ -2303,19 +2323,6 @@ Dungeon_OpenKeyedObject_smallChest:
 ;--------------------------------------------------------------------------------
 org $86C092 ; bank06.asm:1864 (JSL Sprite_ElderLong) [22 CD F0 05]
 JSL NewElderCode
-;--------------------------------------------------------------------------------
-; Add him to Castle Map post-rain, and post aga1
-;--------------------------------------------------------------------------------
-org $89D0AC
-db $18, $0F, $43, $FF ; remove heart from tree adjancent map [LW1]
-db $12, $19, $16 ; add sahasrala in castle Y, X, Sprite ID
-org $89C937
-db $B0, $D0 ; change [LW1] map 01C pointers
-org $89D421
-db $18, $0F, $45, $FF ; remove heart from tree adjancent map [LW2]
-db $12, $19, $16 ; add sahasrala in castle Y, X, Sprite ID
-org $89CA57
-db $25, $D4 ; change [LW2] map 01C pointers
 ;--------------------------------------------------------------------------------
 ; Expanded trinexx sheet gfx.
 ;--------------------------------------------------------------------------------
@@ -2589,3 +2596,107 @@ org $00E204 : JSL GetSpriteSheet1
 org $00E213 : JSL GetSpriteSheet2
 org $00E222 : JSL GetSpriteSheet3
 org $00E231 : JSL GetSpriteSheet4
+
+;================================================================================
+; Moldorm eye drawing for more than two eyes
+;--------------------------------------------------------------------------------
+org $1DD88C ; <- bank_1D.asm
+JSL Moldorm_UpdateOamPosition
+JMP.w $1DD89A
+
+;===================================================================================================
+; Enemizer enemy improvements
+;===================================================================================================
+; make stalfos color based on subtype
+org $0690E7 : JSL StalfosPrep : NOP
+
+; make beetle color based on subtype
+org $06912B : JSL BeetlePrep : NOP
+
+; make tektite color based on subtype
+org $068D9B
+	JSL TektitePrep
+	CMP.b #$01 : ROL
+warnpc $068DA2
+
+;===================================================================================================
+; Mimic ID changes
+;===================================================================================================
+RedMimicId = $07
+
+; Eyegores and mimics no longer need a sprite prep with their own ID
+org $068665 : dw NoMimicPrep
+org $068669 : dw NoMimicPrep
+org $068761 : dw NoMimicPrep
+org $068763 : dw NoMimicPrep
+
+; commandeer the old prep bounce
+org $0691B6
+MimicVector_bounce:
+	JSL MimicVector
+
+NoMimicPrep:
+	RTS
+
+org $069294 : dw MimicVector_bounce
+org $069298 : dw MimicVector_bounce
+
+; change eyegores to go directly to eyegore code (required to elide prep)
+org $1E8B47 : dw $1EC833
+org $1E8B49 : dw $1EC833
+
+; update old sprite id references
+org $1EC7C4 : CPY.b #RedMimicId
+org $1EC800 : CMP.b #RedMimicId
+
+; commandeer their former sprite prep
+org $9EC6FA
+MimicVector:
+	PHB
+	PHK
+	PLB
+	JSR.w $1EC79D ; jump right to mimic code
+	PLB
+	RTL
+warnpc $9EC71A
+
+;===================================================================================================
+; Visible enemies
+;===================================================================================================
+org $05B8B3
+	JSL GeldmanDrawCheck
+	NOP
+
+org $1EAAAC
+	JSL StalfosKnightDrawCheck
+
+org $9EB1D7
+	JML BlobDrawCheck
+	NOP
+DoDrawBlob = $9EB1DC
+
+;===================================================================================================
+; Fix song bug with kak snitch
+;===================================================================================================
+org $09C081 : JML FinalizeSnitchGuard
+
+org $05CC50
+BoltGuard_TriggerChaseTheme:
+	JSL TryGuardMusic
+	RTS
+
+org $06F962
+	JSL TryUndoGuardMusic
+	JMP.w $06F976
+
+;===================================================================================================
+; Fix Kholdstare's shell bug
+;===================================================================================================
+org $1E9460 : JSR ShellActivity
+
+org $1ECB85
+ShellActivity:
+	STZ.w $0F00,X ; This is normally set by the draw routine, but the shell lacks one
+	JMP.w $1EFE73
+
+warnpc $1ECB8D
