@@ -47,7 +47,7 @@ SkyEndStubQueued:
 +   jmp $E5E9
 warnpc $82F800
 
-org $8FF000
+org $8FF300
 
 ; Replaces the vanilla $000E "copy if door matches" test.
 ; In: DB = $8F, 16-bit A/X/Y, Y -> this entry's door-pointer word.
@@ -117,4 +117,4 @@ SkyEndCommand:
     tay
     sec
     rtl
-warnpc $8FF0FF
+warnpc $8FF400
