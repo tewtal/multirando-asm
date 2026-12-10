@@ -1,5 +1,6 @@
 build/*
-resources/*.sfc
+*.sfc
+*.smc
 resources/*.nes
 resources/*.bps
 resources/__pycache__/
